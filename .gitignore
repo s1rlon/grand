@@ -1,3 +1,6 @@
+# Secrets: GitHub App key paths, installation tokens (never commit)
+.secrets/
+
 # Local downloads and runtime artifacts (never commit)
 .cache/
 
