@@ -39,12 +39,12 @@ Per-role instruction files live at `pm/AGENTS.md`, `plan/AGENTS.md`, `implement/
 - This directory is the project root.
 - `AGENTS.md` — this file: north star, roles, ground rules.
 - `.ai-memory.toml` — pinned ai-memory scope.
-- `docs/` — `workflow.md` (the loop), `roles.md` (role index), `architecture.md` (technical shape; engine TBD), `plans/<issue>-<slug>.md` (one plan per Issue).
+- `docs/` — `workflow.md` (the loop), `roles.md` (role index), `architecture.md` (technical shape; engine: Go), `plans/<issue>-<slug>.md` (one plan per Issue).
 - `pm/`, `plan/`, `implement/`, `review/`, `audit/` — per-role agent contracts.
 - `.opencode/agents/` — OpenCode subagent wrappers (`pm`, `planner`, `implementer`, `reviewer`, `auditor`) with per-role permissions.
 - `scripts/` — helpers: `gh-app-token` (donotmakemistake App installation token), `donotmakemistake.env.example`.
 - `.secrets/` — gitignored; App credentials/tokens live here, never in git.
-- Game code and tools: engine/language undecided (as of 2026-12). Per house convention, **every tool/subsystem lives in its own subdirectory** at the project root; nothing shared or miscellaneous at the root beyond the above.
+- Game code and tools: engine is **Go** (decided 2026-12-09 — daily discrete ticks, phase-parallel deterministic core, TUI-first; foundation slice in progress, Issue #2). Per house convention, **every tool/subsystem lives in its own subdirectory** at the project root; nothing shared or miscellaneous at the root beyond the above.
 
 <!-- ai-memory:start -->
 ## Long-term memory (ai-memory)
