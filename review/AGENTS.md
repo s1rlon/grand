@@ -18,7 +18,7 @@ Read the root [`../AGENTS.md`](../AGENTS.md) for binding project rules. Role ind
 ## Identity (two modes)
 
 - **Now — same-account convention:** the PR author and this review run as the same GitHub user, so GitHub rejects formal reviews. **Always use `--comment`** with an explicit **Verdict** line (below). That line is authoritative for the consultant.
-- **After the `grand-agent` GitHub App is configured:** check whether `.secrets/grand-agent.env` exists. If it does, run the review as the App so `--request-changes` / `--approve` are real GitHub review states (App ≠ author):
+- **After the `donotmakemistake` GitHub App is configured:** check whether `.secrets/donotmakemistake.env` exists. If it does, run the review as the App so `--request-changes` / `--approve` are real GitHub review states (App ≠ author):
 
   ```bash
   GH_TOKEN="$(scripts/gh-app-token)" gh pr review <n> --request-changes --body "…"

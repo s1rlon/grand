@@ -1,22 +1,22 @@
 #!/usr/bin/env bash
-# Print a GitHub App installation token for the grand-agent App.
+# Print a GitHub App installation token for the donotmakemistake App.
 #
 # Exchanges an RS256-signed JWT for a short-lived (~1h) installation token
 # and caches it in .secrets/.installation-token (reused while fresh).
-# Requires: openssl, curl. Configure .secrets/grand-agent.env first
-# (see grand-agent.env.example in this directory).
+# Requires: openssl, curl. Configure .secrets/donotmakemistake.env first
+# (see donotmakemistake.env.example in this directory).
 #
 # Usage:
 #   GH_TOKEN="$(scripts/gh-app-token)" gh pr review <n> --request-changes ...
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-ENV_FILE="${GRAND_AGENT_ENV:-$ROOT/.secrets/grand-agent.env}"
+ENV_FILE="${GRAND_BOT_ENV:-$ROOT/.secrets/donotmakemistake.env}"
 CACHE_FILE="$ROOT/.secrets/.installation-token"
 
 if [ ! -f "$ENV_FILE" ]; then
-  echo "grand-agent: missing $ENV_FILE" >&2
-  echo "Create it from scripts/grand-agent.env.example after the GitHub App is installed on s1rlon/grand." >&2
+  echo "donotmakemistake: missing $ENV_FILE" >&2
+  echo "Create it from scripts/donotmakemistake.env.example after the GitHub App is installed on s1rlon/grand." >&2
   exit 1
 fi
 # shellcheck source=/dev/null
@@ -25,7 +25,7 @@ fi
 : "${GRAND_APP_KEY_PATH:?GRAND_APP_KEY_PATH not set in $ENV_FILE}"
 : "${GRAND_INSTALLATION_ID:?GRAND_INSTALLATION_ID not set in $ENV_FILE}"
 if [ ! -r "$GRAND_APP_KEY_PATH" ]; then
-  echo "grand-agent: unreadable private key at $GRAND_APP_KEY_PATH" >&2
+  echo "donotmakemistake: unreadable private key at $GRAND_APP_KEY_PATH" >&2
   exit 1
 fi
 
@@ -48,18 +48,22 @@ payload=$(printf '%s' "{\"iat\":$((now - 60)),\"exp\":$((now + 540)),\"iss\":\"$
 signature=$(printf '%s' "${header}.${payload}" | openssl dgst -sha256 -sign "$GRAND_APP_KEY_PATH" | b64url)
 jwt="${header}.${payload}.${signature}"
 
-response=$(curl -fsS -X POST \
+if ! response=$(curl -fsS -X POST \
   -H "Accept: application/vnd.github+json" \
   -H "Authorization: Bearer ${jwt}" \
-  "https://api.github.com/app/installations/${GRAND_INSTALLATION_ID}/access_tokens")
+  "https://api.github.com/app/installations/${GRAND_INSTALLATION_ID}/access_tokens" 2>/dev/null); then
+  echo "donotmakemistake: token exchange failed (network error, or bad App ID / installation ID / key)" >&2
+  exit 1
+fi
 
 token=$(printf '%s' "$response" | sed -n 's/.*"token"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p')
 if [ -z "$token" ]; then
-  echo "grand-agent: token exchange failed (check App ID / installation ID / key)" >&2
+  echo "donotmakemistake: token exchange failed (check App ID / installation ID / key)" >&2
   exit 1
 fi
 
 umask 077
+mkdir -p "$(dirname "$CACHE_FILE")"
 printf '%s' "$token" > "$CACHE_FILE"
 chmod 600 "$CACHE_FILE" 2>/dev/null || true
 printf '%s' "$token"

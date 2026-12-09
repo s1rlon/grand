@@ -46,7 +46,7 @@ OpenCode launches the worker roles as subagents via `.opencode/agents/{planner,i
 2. **Open a PR** referencing the GitHub Issue **for feature/product slices**. Docs/process-only PRs skip the Issue. Everything in git; unfinished work is not done until committed.
 3. **Review (pre-merge).** A different agent loads `review/AGENTS.md`, inspects the diff, and posts a review with an explicit **Verdict** line (`APPROVE` / `COMMENT` / `REQUEST CHANGES`).
    - **Same-account mode (now):** author and reviewer share one GitHub account, so GitHub rejects formal reviews — use `gh pr review --comment`; the Verdict line is authoritative for the consultant.
-   - **App mode (once `.secrets/grand-agent.env` exists):** reviewer/auditor act as the `grand-agent[bot]` GitHub App (`GH_TOKEN="$(scripts/gh-app-token)"`), making `--request-changes` / `--approve` real review states.
+   - **App mode (once `.secrets/donotmakemistake.env` exists):** reviewer/auditor act as the `donotmakemistake[bot]` GitHub App (`GH_TOKEN="$(scripts/gh-app-token)"`), making `--request-changes` / `--approve` real review states.
 4. **Consultant merges.** Agents never merge (`gh pr merge`, push to `main`, etc.).
 5. **Next plan.** After merge, the **planner** writes `docs/plans/<issue-number>-<slug>.md` for the next open slice Issue, on a **smarter model / higher thinking** tier. No feature coding in the planning session. The PM ensures the plan is a **reviewably small PR** (aim ≪ 500 lines net; 5000+ is unacceptable — split). Plans respect **module shape** (`docs/architecture.md`) and name their **north-star pillar(s)**.
 6. **Audit (post-merge).** A different agent loads `audit/AGENTS.md` and checks the **whole tree on `main`** plus the active plan.
