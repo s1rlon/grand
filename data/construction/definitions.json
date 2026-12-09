@@ -1,0 +1,26 @@
+[
+  {
+    "id": 1,
+    "name": "palisade",
+    "duration_days": 20,
+    "development_delta": 1
+  },
+  {
+    "id": 2,
+    "name": "stone walls",
+    "duration_days": 40,
+    "development_delta": 2
+  },
+  {
+    "id": 3,
+    "name": "granary",
+    "duration_days": 30,
+    "development_delta": 1
+  },
+  {
+    "id": 4,
+    "name": "market square",
+    "duration_days": 60,
+    "development_delta": 3
+  }
+]
