@@ -4,16 +4,20 @@ import (
 	"fmt"
 	"math/rand"
 	"sync"
+
+	"github.com/s1rlon/grand/engine/construction"
 )
 
 // Phase is one step of a daily tick, run in a fixed order. The phase list is
-// the engine's documented extension point: every phase is currently a no-op
-// stub (stubPhase); later slices replace the stub bodies with real logic.
-// The order below is the canonical tick order.
+// the engine's documented extension point: construction (Issue #12) is the
+// first phase with a real body; every other phase is still a no-op stub
+// (stubPhase) whose real logic lands in a later slice. The order below is
+// the canonical tick order.
 type Phase int
 
 const (
 	PhaseProduction Phase = iota
+	PhaseConstruction
 	PhaseConsumption
 	PhasePopGrowth
 	PhaseMarketsTrade
@@ -26,6 +30,7 @@ const (
 // phaseNames gives each phase a stable name (debugging aid), indexed by Phase.
 var phaseNames = [numPhases]string{
 	PhaseProduction:   "production",
+	PhaseConstruction: "construction",
 	PhaseConsumption:  "consumption",
 	PhasePopGrowth:    "pop-growth",
 	PhaseMarketsTrade: "markets/trade",
@@ -70,6 +75,13 @@ func (w *World) runPhase(p Phase) {
 		// happens-before, so completion order cannot affect the outcome.
 		go func(partition int) {
 			defer wg.Done()
+			if p == PhaseConstruction {
+				// Real phase body: advances this partition's construction
+				// queues through partition-disjoint authoritative state.
+				// Needs no RNG stream — progress is deterministic (+1/day).
+				constructionPhase(w, w.partLocIdx[partition], &w.results[partition])
+				return
+			}
 			rng := newRNG(deriveSeed(uint64(w.Seed), uint64(w.Day), uint64(p), uint64(partition)))
 			stubPhase(w.partLocs[partition], rng, &w.results[partition])
 		}(k)
@@ -103,6 +115,48 @@ func stubPhase(locs []Location, rng *rand.Rand, out *uint64) {
 	acc := uint64(rng.Int63()) // per-partition RNG stream, deterministic
 	for _, loc := range locs { // ascending by stable ID
 		acc = mix(acc, uint64(loc.ID))
+	}
+	*out = acc
+}
+
+// constructionPhase advances every location in this partition's construction
+// queue by one day and applies completions. It is the first real phase body
+// (Issue #12); the other seven phases still run stubPhase.
+//
+// Determinism: locIdx is precomputed ascending by location ID (stable
+// traversal, no map iteration); mutations touch only partition-disjoint
+// indices of authoritative World state (Locations, Queues), so partitions
+// cannot race, and the post-advance per-location state is folded into the
+// partition digest in ascending-ID order, keeping the HistoryDigest contract
+// meaningful. No RNG stream is drawn: progress is fully deterministic.
+//
+// A queued project advances +1 day per tick. When progress reaches the
+// project's duration, the location's development gains the project's delta
+// and the queue clears — the location idles (no re-queue this slice).
+func constructionPhase(w *World, locIdx []int, out *uint64) {
+	acc := uint64(0)
+	for _, i := range locIdx { // ascending by location ID
+		loc := &w.Locations[i]
+		q := &w.Queues[i]
+		if !q.Idle() {
+			q.ProgressDays++
+			def, ok := construction.Lookup(w.Defs, q.ProjectID)
+			if !ok {
+				// Unreachable: queues only ever hold IDs assigned from
+				// w.Defs at NewWorld. Skip this location (digest included).
+				continue
+			}
+			if q.ProgressDays >= def.DurationDays {
+				loc.Development += def.DevelopmentDelta
+				q.ProjectID = construction.IdleProjectID
+				q.ProgressDays = 0
+			}
+		}
+		// Fold post-advance state in ascending-ID order.
+		acc = mix(acc, uint64(loc.ID))
+		acc = mix(acc, uint64(loc.Development))
+		acc = mix(acc, uint64(q.ProjectID))
+		acc = mix(acc, uint64(q.ProgressDays))
 	}
 	*out = acc
 }
