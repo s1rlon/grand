@@ -81,12 +81,12 @@ OpenCode launches the worker roles as subagents via `.opencode/agents/{planner,i
 
 ## Bootstrap / first slice
 
-Project scaffolded 2026-12-09 (roles, OpenCode wrappers, docs, GH App token helper). **No `active-plan` yet** — the PM nominates the first slice once the engine/language decision lands. **No `SIGNOFF` → no feature implementation.** Docs/process PRs are outside that gate.
+Project scaffolded 2026-12-09 (roles, OpenCode wrappers, docs, GH App token helper). Engine decision landed 2026-12-09: **Go** — daily discrete ticks, phase-parallel deterministic core, TUI-first (recorded in Issue #2; the `docs/architecture.md` update rides the engine PR per plan step 8). First slice: **engine foundation** — Issue #2, plan `docs/plans/2-engine-foundation.md`, `active-plan`; auditor signoff (Issue #7): **SIGNOFF**. **No `SIGNOFF` → no feature implementation.** Docs/process PRs are outside that gate.
 
 ## Related docs
 
 | Doc | Role |
 |---|---|
 | [`roles.md`](roles.md) | Role index, required reading, done-when |
-| [`architecture.md`](architecture.md) | Technical shape plans must respect (engine TBD) |
+| [`architecture.md`](architecture.md) | Technical shape plans must respect (engine: Go) |
 | [`plans/README.md`](plans/README.md) | Plan file naming |
