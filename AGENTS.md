@@ -29,7 +29,8 @@ Per-role instruction files live at `pm/AGENTS.md`, `plan/AGENTS.md`, `implement/
 - **Docs / process / role-contract PRs do not need a GitHub Issue** (or plan signoff). They still need a focused PR, different-agent review, and consultant merge.
 - **Audits run after merge (tree + plan).** Not a substitute for PR review.
 - **GitHub Issues are the delivery board.** Slices, standing work, audit findings, and plan signoff live there. No in-repo `ISSUES.md`. Commits use conventional commits.
-- **Subagents are first-class.** The PM should create as many subagents as useful to research, build, test, and review toward the north star. Parallelize freely; consolidate decisions back into ai-memory and this file.
+- **Subagents are first-class.** The PM should create as many subagents as useful to research, build, test, and review toward the north star. Consolidate decisions back into ai-memory and this file.
+- **Subagents run strictly serial — one at a time.** The local model serves a single slot; parallel spawns cause context switching that degrades quality. Queue work; never launch concurrent subagents (consultant decision, 2026-12-09).
 - **No PII in the repo or outbound requests.** Do not commit names, emails, identifying home paths, phone numbers, account IDs, or similar. Scrub PII from prompts, URLs, logs, and payloads for external APIs, web search, and LLMs — use role labels (`consultant`, `operator`) and generic paths. Secrets stay out of git (and out of outbound prompts). This repo is **public**: keep infra details (hostnames, LAN topology, personal domains) out too.
 - **GitHub identities.** Author side acts as `s1rlon` (gh CLI): PRs open, consultant merges. Reviewer/auditor side acts as the **`donotmakemistake[bot]`** GitHub App (`scripts/gh-app-token` + `.secrets/donotmakemistake.env`, gitignored) so formal reviews (`--approve` / `--request-changes`) are real review states. If the App env is missing, fall back to the same-account convention: `gh pr review --comment` with an explicit **Verdict** line. Per-role commit authorship: `grand-<role> <grand-<role>@localhost>`.
 - ai-memory scope: `default` / `grand`, pinned in `.ai-memory.toml`; separate from the parent `/code` checkout scope (`default` / `code`). Run agent sessions from this directory so hooks/MCP land in the right scope.
@@ -42,9 +43,32 @@ Per-role instruction files live at `pm/AGENTS.md`, `plan/AGENTS.md`, `implement/
 - `docs/` — `workflow.md` (the loop), `roles.md` (role index), `architecture.md` (technical shape; engine: Go), `plans/<issue>-<slug>.md` (one plan per Issue).
 - `pm/`, `plan/`, `implement/`, `review/`, `audit/` — per-role agent contracts.
 - `.opencode/agents/` — OpenCode subagent wrappers (`pm`, `planner`, `implementer`, `reviewer`, `auditor`) with per-role permissions.
-- `scripts/` — helpers: `gh-app-token` (donotmakemistake App installation token), `donotmakemistake.env.example`.
+- `scripts/` — repo-infra helpers only (`gh-app-token`, env examples); Go dev-tools live in `cmd/`, there is no `tools/` root dir.
 - `.secrets/` — gitignored; App credentials/tokens live here, never in git.
-- Game code and tools: engine is **Go** (decided 2026-12-09 — daily discrete ticks, phase-parallel deterministic core, TUI-first; foundation slice in progress, Issue #2). Per house convention, **every tool/subsystem lives in its own subdirectory** at the project root; nothing shared or miscellaneous at the root beyond the above.
+
+**Locked structure (consultant, 2026-12-09)** — separates code, content, and media; full rationale and future placement in [`docs/architecture.md`](docs/architecture.md):
+
+```text
+/code/grand/
+├── go.mod / go.sum        Go module root (fixed — tooling assumes it)
+├── engine/                deterministic sim library (pure Go, no I/O);
+│                          pillar subpackages per slice (e.g. engine/construction/)
+├── cmd/                   all Go binaries — cmd/grand today
+├── data/                  ALL declarative game content (JSON via Go stdlib):
+│                          map/, construction/, goods/, pops/, events/… as slices land
+├── assets/                non-code media (music/, sfx/, fonts/, graphics/ — later)
+├── saves/                 runtime save games — gitignored
+└── scripts/               repo infra only
+```
+
+Principles:
+
+1. **Code vs content vs media** — `engine/` holds sim *logic* (pure Go, no I/O); `data/` holds *declarative* content the engine reads (text, versioned, moddable/diff-able — the Paradox content-layer pattern); `assets/` holds binary media.
+2. **Engine is Go** (decided 2026-12-09 — daily discrete ticks, phase-parallel deterministic core, TUI-first; foundation merged, Issue #2 closed). Determinism contract: `docs/architecture.md`.
+3. **Binaries under `cmd/`** — Go idiom: `cmd/grand` today; a server binary (`cmd/grand-server`) later. Frontend subsystem *libraries* land as root dirs (`tui/`, `server/`, `web/`) when their slices come.
+4. **Runtime artifacts gitignored** — `saves/`, `.cache/` are never committed.
+
+Per house convention, **every tool/subsystem lives in its own subdirectory** at the project root; nothing shared or miscellaneous at the root beyond the above.
 
 <!-- ai-memory:start -->
 ## Long-term memory (ai-memory)
