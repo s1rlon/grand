@@ -76,6 +76,31 @@ func TestSmokeDifferentSeedDifferentHash(t *testing.T) {
 	}
 }
 
+// Step 5 tests (Issue #12): hash sensitivity to construction definitions
+// (engine-level, no file I/O). Same seed + same defs -> same hash and
+// history digest is covered by TestSmokeSameSeedSameHash above.
+func TestSmokeDifferentDefinitionsDifferentHash(t *testing.T) {
+	const days = 365
+	defsA := testDefinitions()
+	defsB := []construction.Definition{
+		{ID: 1, Name: "hut", DurationDays: 10, DevelopmentDelta: 5},
+		{ID: 2, Name: "long wall", DurationDays: 300, DevelopmentDelta: 1},
+		{ID: 3, Name: "shrine", DurationDays: 45, DevelopmentDelta: 2},
+	}
+
+	wA := NewWorld(42, defsA)
+	wA.AdvanceDays(days)
+	wB := NewWorld(42, defsB) // same seed, different definitions
+	wB.AdvanceDays(days)
+
+	if wA.StateHash() == wB.StateHash() {
+		t.Fatal("different construction definitions produced identical final hashes")
+	}
+	if wA.HistoryDigest() == wB.HistoryDigest() {
+		t.Fatal("different construction definitions produced identical history digests")
+	}
+}
+
 // Step 3 tests (Issue #12): the construction phase.
 
 func TestConstructionCompletesExactlyOnDurationDay(t *testing.T) {
