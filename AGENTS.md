@@ -14,7 +14,7 @@ A grand strategy game that simulates the world from the Stone Age to modern time
 - **Reviewing agent:** PR-diff inspection.
 - **Auditing agent:** post-merge check of **current `main` + next plan**; files findings and **plan signoff** as **GitHub Issues** for the PM.
 
-Per-role instruction files (`pm/AGENTS.md`, `plan/AGENTS.md`, `implement/AGENTS.md`, `review/AGENTS.md`, `audit/AGENTS.md`) are to be scaffolded next, modeled on factogent's.
+Per-role instruction files live at `pm/AGENTS.md`, `plan/AGENTS.md`, `implement/AGENTS.md`, `review/AGENTS.md`, `audit/AGENTS.md` (modeled on factogent). OpenCode wrappers in `.opencode/agents/` launch each role as a permission-scoped subagent (`pm` can also run as primary); the loop is documented in [`docs/workflow.md`](docs/workflow.md) and indexed in [`docs/roles.md`](docs/roles.md).
 
 ## Ground rules
 
@@ -30,7 +30,8 @@ Per-role instruction files (`pm/AGENTS.md`, `plan/AGENTS.md`, `implement/AGENTS.
 - **Audits run after merge (tree + plan).** Not a substitute for PR review.
 - **GitHub Issues are the delivery board.** Slices, standing work, audit findings, and plan signoff live there. No in-repo `ISSUES.md`. Commits use conventional commits.
 - **Subagents are first-class.** The PM should create as many subagents as useful to research, build, test, and review toward the north star. Parallelize freely; consolidate decisions back into ai-memory and this file.
-- **No PII in the repo or outbound requests.** Do not commit names, emails, identifying home paths, phone numbers, account IDs, or similar. Scrub PII from prompts, URLs, logs, and payloads for external APIs, web search, and LLMs — use role labels (`consultant`, `operator`) and generic paths. Secrets stay out of git (and out of outbound prompts).
+- **No PII in the repo or outbound requests.** Do not commit names, emails, identifying home paths, phone numbers, account IDs, or similar. Scrub PII from prompts, URLs, logs, and payloads for external APIs, web search, and LLMs — use role labels (`consultant`, `operator`) and generic paths. Secrets stay out of git (and out of outbound prompts). This repo is **public**: keep infra details (hostnames, LAN topology, personal domains) out too.
+- **GitHub identities.** Author side acts as `sirlon` (gh CLI): PRs open, consultant merges. Reviewer/auditor side acts as the **`donotmakemistake[bot]`** GitHub App (`scripts/gh-app-token` + `.secrets/donotmakemistake.env`, gitignored) so formal reviews (`--approve` / `--request-changes`) are real review states. If the App env is missing, fall back to the same-account convention: `gh pr review --comment` with an explicit **Verdict** line. Per-role commit authorship: `grand-<role> <grand-<role>@localhost>`.
 - ai-memory scope: `default` / `grand`, pinned in `.ai-memory.toml`; separate from the parent `/code` checkout scope (`default` / `code`). Run agent sessions from this directory so hooks/MCP land in the right scope.
 
 ## Project layout
@@ -38,8 +39,11 @@ Per-role instruction files (`pm/AGENTS.md`, `plan/AGENTS.md`, `implement/AGENTS.
 - This directory is the project root.
 - `AGENTS.md` — this file: north star, roles, ground rules.
 - `.ai-memory.toml` — pinned ai-memory scope.
-- `docs/` — planned: how the world simulation works, workflow, roles, plans (`docs/plans/<issue>-*.md`).
-- `pm/`, `plan/`, `implement/`, `review/`, `audit/` — planned: per-role agent instructions (modeled on factogent).
+- `docs/` — `workflow.md` (the loop), `roles.md` (role index), `architecture.md` (technical shape; engine TBD), `plans/<issue>-<slug>.md` (one plan per Issue).
+- `pm/`, `plan/`, `implement/`, `review/`, `audit/` — per-role agent contracts.
+- `.opencode/agents/` — OpenCode subagent wrappers (`pm`, `planner`, `implementer`, `reviewer`, `auditor`) with per-role permissions.
+- `scripts/` — helpers: `gh-app-token` (donotmakemistake App installation token), `donotmakemistake.env.example`.
+- `.secrets/` — gitignored; App credentials/tokens live here, never in git.
 - Game code and tools: engine/language undecided (as of 2026-12). Per house convention, **every tool/subsystem lives in its own subdirectory** at the project root; nothing shared or miscellaneous at the root beyond the above.
 
 <!-- ai-memory:start -->
