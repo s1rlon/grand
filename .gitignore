@@ -1,0 +1,13 @@
+# Local downloads and runtime artifacts (never commit)
+.cache/
+
+# Python bytecode cache
+__pycache__/
+*.pyc
+
+# Per-machine checkout/remote for role agents (see */repo-location.example)
+pm/repo-location
+plan/repo-location
+implement/repo-location
+review/repo-location
+audit/repo-location
