@@ -27,7 +27,7 @@ Implementation may use a **lighter / faster model** than planning. Prefer follow
 - **No PII** in commits or outbound requests. **Secrets** stay out of git and prompts. Keep infra details (hostnames, LAN topology, personal domains) out of this public repo.
 - **Commit authorship:** commit as `grand-implementer <grand-implementer@localhost>`:
   `git -c user.name=grand-implementer -c user.email=grand-implementer@localhost commit …`
-  PR authorship via `gh` stays on the author-side identity (`sirlon`); the `donotmakemistake[bot]` App identity is the reviewer/auditor side only.
+  PR authorship via `gh` stays on the author-side identity (`s1rlon`); the `donotmakemistake[bot]` App identity is the reviewer/auditor side only.
 
 ## During implementation
 

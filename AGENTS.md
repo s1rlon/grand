@@ -31,7 +31,7 @@ Per-role instruction files live at `pm/AGENTS.md`, `plan/AGENTS.md`, `implement/
 - **GitHub Issues are the delivery board.** Slices, standing work, audit findings, and plan signoff live there. No in-repo `ISSUES.md`. Commits use conventional commits.
 - **Subagents are first-class.** The PM should create as many subagents as useful to research, build, test, and review toward the north star. Parallelize freely; consolidate decisions back into ai-memory and this file.
 - **No PII in the repo or outbound requests.** Do not commit names, emails, identifying home paths, phone numbers, account IDs, or similar. Scrub PII from prompts, URLs, logs, and payloads for external APIs, web search, and LLMs — use role labels (`consultant`, `operator`) and generic paths. Secrets stay out of git (and out of outbound prompts). This repo is **public**: keep infra details (hostnames, LAN topology, personal domains) out too.
-- **GitHub identities.** Author side acts as `sirlon` (gh CLI): PRs open, consultant merges. Reviewer/auditor side acts as the **`donotmakemistake[bot]`** GitHub App (`scripts/gh-app-token` + `.secrets/donotmakemistake.env`, gitignored) so formal reviews (`--approve` / `--request-changes`) are real review states. If the App env is missing, fall back to the same-account convention: `gh pr review --comment` with an explicit **Verdict** line. Per-role commit authorship: `grand-<role> <grand-<role>@localhost>`.
+- **GitHub identities.** Author side acts as `s1rlon` (gh CLI): PRs open, consultant merges. Reviewer/auditor side acts as the **`donotmakemistake[bot]`** GitHub App (`scripts/gh-app-token` + `.secrets/donotmakemistake.env`, gitignored) so formal reviews (`--approve` / `--request-changes`) are real review states. If the App env is missing, fall back to the same-account convention: `gh pr review --comment` with an explicit **Verdict** line. Per-role commit authorship: `grand-<role> <grand-<role>@localhost>`.
 - ai-memory scope: `default` / `grand`, pinned in `.ai-memory.toml`; separate from the parent `/code` checkout scope (`default` / `code`). Run agent sessions from this directory so hooks/MCP land in the right scope.
 
 ## Project layout
@@ -39,12 +39,12 @@ Per-role instruction files live at `pm/AGENTS.md`, `plan/AGENTS.md`, `implement/
 - This directory is the project root.
 - `AGENTS.md` — this file: north star, roles, ground rules.
 - `.ai-memory.toml` — pinned ai-memory scope.
-- `docs/` — `workflow.md` (the loop), `roles.md` (role index), `architecture.md` (technical shape; engine TBD), `plans/<issue>-<slug>.md` (one plan per Issue).
+- `docs/` — `workflow.md` (the loop), `roles.md` (role index), `architecture.md` (technical shape; engine: Go), `plans/<issue>-<slug>.md` (one plan per Issue).
 - `pm/`, `plan/`, `implement/`, `review/`, `audit/` — per-role agent contracts.
 - `.opencode/agents/` — OpenCode subagent wrappers (`pm`, `planner`, `implementer`, `reviewer`, `auditor`) with per-role permissions.
 - `scripts/` — helpers: `gh-app-token` (donotmakemistake App installation token), `donotmakemistake.env.example`.
 - `.secrets/` — gitignored; App credentials/tokens live here, never in git.
-- Game code and tools: engine/language undecided (as of 2026-12). Per house convention, **every tool/subsystem lives in its own subdirectory** at the project root; nothing shared or miscellaneous at the root beyond the above.
+- Game code and tools: engine is **Go** (decided 2026-12-09 — daily discrete ticks, phase-parallel deterministic core, TUI-first; foundation slice in progress, Issue #2). Per house convention, **every tool/subsystem lives in its own subdirectory** at the project root; nothing shared or miscellaneous at the root beyond the above.
 
 <!-- ai-memory:start -->
 ## Long-term memory (ai-memory)
