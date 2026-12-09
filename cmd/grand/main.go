@@ -6,12 +6,21 @@
 package main
 
 import (
+	"encoding/json"
 	"flag"
 	"fmt"
 	"os"
 
 	"github.com/s1rlon/grand/engine"
+	"github.com/s1rlon/grand/engine/construction"
 )
+
+// constructionContentPath is where construction definitions live, relative
+// to the current working directory (run from the repo root). The engine
+// never reads files: this command is the I/O boundary that decodes content
+// and hands the engine parsed definitions (locked decision: JSON via the Go
+// standard library; the wire format exists only here).
+const constructionContentPath = "data/construction/definitions.json"
 
 const usage = `grand - headless world simulation runner
 
@@ -21,9 +30,11 @@ usage:
   --seed <n>   world seed (integer; required)
   --days <n>   number of days to simulate (integer >= 0; required)
 
-Builds the deterministic placeholder world from the seed, advances it the
-given number of discrete days, and prints the final canonical state hash
-(SHA-256, hex) on one line. Same seed + same days -> same hash.
+Construction definitions are read from data/construction/definitions.json
+relative to the current directory — run from the repo root. Builds the
+deterministic world from the seed and that content, advances it the given
+number of discrete days, and prints the final canonical state hash (SHA-256,
+hex) on one line. Same seed + same days + same content -> same hash.
 `
 
 func main() {
@@ -82,7 +93,54 @@ func run(args []string) {
 		os.Exit(2)
 	}
 
-	w := engine.NewWorld(*seed)
+	defs, err := loadConstructionDefinitions()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+
+	w := engine.NewWorld(*seed, defs)
 	w.AdvanceDays(*days)
 	fmt.Println(w.StateHash())
+}
+
+// wireDefinition is the on-disk JSON shape of one construction definition.
+// The engine's construction.Definition is the pure schema; this wire type is
+// the only place the wire format exists (the decode boundary lives in
+// cmd/grand — the engine never sees the wire format).
+type wireDefinition struct {
+	ID               int64  `json:"id"`
+	Name             string `json:"name"`
+	DurationDays     int64  `json:"duration_days"`
+	DevelopmentDelta int64  `json:"development_delta"`
+}
+
+// loadConstructionDefinitions reads the construction content, wire-decodes
+// it (stdlib JSON), orders it ascending by ID, and validates it via the
+// engine's pure schema. Any failure — missing file, malformed JSON, invalid
+// definitions — returns an error the caller turns into a stderr message and
+// a non-zero exit.
+func loadConstructionDefinitions() ([]construction.Definition, error) {
+	data, err := os.ReadFile(constructionContentPath)
+	if err != nil {
+		return nil, fmt.Errorf("reading construction content %s: %w", constructionContentPath, err)
+	}
+	var wire []wireDefinition
+	if err := json.Unmarshal(data, &wire); err != nil {
+		return nil, fmt.Errorf("decoding construction content %s: %w", constructionContentPath, err)
+	}
+	defs := make([]construction.Definition, len(wire))
+	for i, wd := range wire {
+		defs[i] = construction.Definition{
+			ID:               wd.ID,
+			Name:             wd.Name,
+			DurationDays:     wd.DurationDays,
+			DevelopmentDelta: wd.DevelopmentDelta,
+		}
+	}
+	ordered := construction.Ordered(defs)
+	if err := construction.Validate(ordered); err != nil {
+		return nil, fmt.Errorf("invalid construction content %s: %w", constructionContentPath, err)
+	}
+	return ordered, nil
 }
