@@ -65,7 +65,7 @@ If a plan's "In scope" would produce a dump PR, send it back to the **planner** 
 3. **Model tiers when spawning:** planner (and preferably auditor) on a **smarter / higher-thinking** tier; implementor may be lighter/faster.
 4. **Read auditor output from GitHub Issues** (`audit:` findings + plan signoff). Triage: waive in writing, retitle/relabel, or assign fix/plan-revision work.
 5. **Own the GitHub Issues board** (slices + standing work + audit triage). No in-repo `ISSUES.md`.
-6. **GitHub identities:** author-side actions run as `sirlon` (gh CLI). Reviewer/auditor act as the **`donotmakemistake[bot]`** GitHub App (`scripts/gh-app-token`); if the App env is missing, reviews fall back to the same-account convention (Verdict line via `--comment`). Per-role commit authorship: `grand-<role> <grand-<role>@localhost>`.
+6. **GitHub identities:** author-side actions run as `s1rlon` (gh CLI). Reviewer/auditor act as the **`donotmakemistake[bot]`** GitHub App (`scripts/gh-app-token`); if the App env is missing, reviews fall back to the same-account convention (Verdict line via `--comment`). Per-role commit authorship: `grand-<role> <grand-<role>@localhost>`.
 7. **Talk to the consultant** one question at a time; do not block on them for work agents can do. They merge and veto; you do not merge.
 8. **Unblock** routine execution without waiting for permission — within ground rules.
 
