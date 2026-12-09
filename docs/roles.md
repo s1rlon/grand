@@ -76,7 +76,7 @@ Separation for one slice: **planner ≠ implementor ≠ reviewer ≠ auditor**. 
 - **Channels:** PR review thread ≠ GitHub Issues (board/audit/signoff) ≠ ai-memory — see [`workflow.md`](workflow.md).
 - **ai-memory** (`default` / `grand`): durable **why** → `decisions/`; **how it works** → `docs/`; **board** → GitHub Issues. Cloud harnesses stay git-only for memory (never wire LAN ai-memory).
 - **Commits:** conventional commits; per-role authorship `grand-<role> <grand-<role>@localhost>`.
-- **GitHub identity split:** author side = `sirlon` (gh CLI); reviewer/auditor side = `donotmakemistake[bot]` App once configured (`scripts/gh-app-token`); same-account mode uses `--comment` + Verdict line until then.
+- **GitHub identity split:** author side = `sirlon` (gh CLI); reviewer/auditor side = `donotmakemistake[bot]` App (`scripts/gh-app-token`). If the App env is missing, fall back to same-account `--comment` + Verdict line.
 
 ## Where contracts live
 

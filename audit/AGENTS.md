@@ -125,7 +125,7 @@ EOF
 
 ## Identity
 
-Audit output (findings + signoff Issues) is filed under the author-side identity until the `donotmakemistake` GitHub App is configured. Once `.secrets/donotmakemistake.env` exists, file as the App so audit output is clearly bot-side:
+Audit output (findings + signoff Issues) is filed as the **`donotmakemistake[bot]`** App so audit output is clearly bot-side (`.secrets/donotmakemistake.env` exists; if it is ever missing, fall back to the author-side identity and say so in the issue):
 
 ```bash
 GH_TOKEN="$(scripts/gh-app-token)" gh issue create …

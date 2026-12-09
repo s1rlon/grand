@@ -17,12 +17,13 @@ Read the root [`../AGENTS.md`](../AGENTS.md) for binding project rules. Role ind
 
 ## Identity (two modes)
 
-- **Now — same-account convention:** the PR author and this review run as the same GitHub user, so GitHub rejects formal reviews. **Always use `--comment`** with an explicit **Verdict** line (below). That line is authoritative for the consultant.
-- **After the `donotmakemistake` GitHub App is configured:** check whether `.secrets/donotmakemistake.env` exists. If it does, run the review as the App so `--request-changes` / `--approve` are real GitHub review states (App ≠ author):
+- **App mode (default):** check whether `.secrets/donotmakemistake.env` exists. If it does, run the review as the `donotmakemistake[bot]` App so `--approve` / `--request-changes` are real GitHub review states (App ≠ author):
 
   ```bash
   GH_TOKEN="$(scripts/gh-app-token)" gh pr review <n> --request-changes --body "…"
   ```
+
+- **Same-account fallback:** if the App env is missing, the PR author and this review run as the same GitHub user, so GitHub rejects formal reviews. **Always use `--comment`** with an explicit **Verdict** line (below). That line is authoritative for the consultant.
 
 ## What to inspect
 
@@ -36,10 +37,10 @@ Read the root [`../AGENTS.md`](../AGENTS.md) for binding project rules. Role ind
 
 ## How to post the review
 
-Same-account mode:
+App mode (default):
 
 ```bash
-gh pr review <n> --comment --body "$(cat <<'EOF'
+GH_TOKEN="$(scripts/gh-app-token)" gh pr review <n> --request-changes --body "$(cat <<'EOF'
 **Verdict:** APPROVE | COMMENT | REQUEST CHANGES
 
 Findings:
@@ -48,13 +49,15 @@ EOF
 )"
 ```
 
+Same-account fallback (when `.secrets/donotmakemistake.env` is missing): use `--comment` instead of the formal flag.
+
 | Verdict line | Meaning |
 |---|---|
 | `APPROVE` | Good to merge as-is |
 | `COMMENT` | Nits or questions; not blocking |
 | `REQUEST CHANGES` | Blocking; author must fix before merge |
 
-The consultant treats the Verdict line as the review outcome (GitHub's formal review state will just show "commented" in same-account mode).
+The consultant treats the Verdict line as the review outcome (in the same-account fallback, GitHub's formal review state will just show "commented").
 
 ## Review body shape
 
