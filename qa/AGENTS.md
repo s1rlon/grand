@@ -30,7 +30,7 @@ Check out the PR branch (`git fetch origin && git checkout <pr-branch>`), then r
 2. **Tests:** `go test -race ./...` — all pass; behavior the plan adds ships with the tests the plan names.
 3. **Smoke:** `go run ./cmd/grand run --seed 42 --days 365` (plus a second seed) — runs clean and prints a state hash.
 4. **Determinism:** same seed twice → identical hash; different seeds → different hashes. If the change legitimately moves baselines, the PR must document the new baselines.
-5. **Engine purity** (when `engine/` is touched): no `os`/`net`/`io`/`log`/`time` imports in engine files; no global `math/rand`; no maps or floats in engine state — per [`../docs/architecture.md`](../docs/architecture.md).
+5. **Engine purity** (when `engine/` is touched): no `os`/`net`/`io`/`log` imports in engine files (`fmt` for errors only); no global `math/rand` *functions* — the seeded `rand.New(rand.NewSource(...))` import is legitimate; no map iteration on sim paths; no wall-clock or floats in sim state — per the determinism contract in [`../docs/architecture.md`](../docs/architecture.md).
 6. **Plan *Done when*:** every item in the slice's `docs/plans/<n>-<slug>.md` *Done when* checklist is met by the diff **and** the observed behavior. Docs/process PRs (no plan): verify against the PR description and the `docs/workflow.md` invariants.
 7. **Docs match behavior:** docs/role files touched by the change reflect it; relative links resolve.
 8. **Public-repo hygiene:** no PII/secrets/infra details in the diff, commit messages, or branch names.
