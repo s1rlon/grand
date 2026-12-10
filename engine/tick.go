@@ -1,8 +1,8 @@
 package engine
 
 import (
-	"fmt"
 	"math/rand/v2"
+	"strconv"
 	"sync"
 
 	"github.com/s1rlon/grand/engine/construction"
@@ -43,7 +43,7 @@ func (p Phase) String() string {
 	if p >= 0 && p < numPhases {
 		return phaseNames[p]
 	}
-	return fmt.Sprintf("phase(%d)", int(p))
+	return "phase(" + strconv.Itoa(int(p)) + ")"
 }
 
 // AdvanceDays runs the phase-parallel tick skeleton for n days.
@@ -143,7 +143,10 @@ func constructionPhase(w *World, locIdx []int, out *uint64) {
 			def, ok := construction.Lookup(w.Defs, q.ProjectID)
 			if !ok {
 				// Unreachable: queues only ever hold IDs assigned from
-				// w.Defs at NewWorld. Skip this location (digest included).
+				// w.Defs at NewWorld. If it ever happened, this
+				// location's completion check and digest fold would be
+				// skipped for this tick (its progress above was already
+				// advanced).
 				continue
 			}
 			if q.ProgressDays >= def.DurationDays {

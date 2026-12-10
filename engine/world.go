@@ -46,11 +46,12 @@ type World struct {
 	Locations []Location // ascending by ID
 	Pops      []Pop      // ascending by ID
 
-	// Defs are the construction definitions the world was built from, used
-	// as passed by the caller (callers pass canonical ascending-ID order;
-	// cmd/grand orders decoded content before calling). The world never
-	// mutates them. Queues is the per-location construction state, parallel
-	// to Locations: same length, same index order.
+	// Defs are the construction definitions the world was built from — a
+	// defensive copy of the caller's slice (callers pass canonical
+	// ascending-ID order; cmd/grand orders decoded content before calling),
+	// so later caller mutations of their own slice cannot alter world state.
+	// The world never mutates them. Queues is the per-location construction
+	// state, parallel to Locations: same length, same index order.
 	Defs   []construction.Definition
 	Queues []construction.Queue
 
@@ -116,12 +117,17 @@ func NewWorld(seed int64, defs []construction.Definition) *World {
 		})
 	}
 
+	// Defensive copy: the world owns its Defs slice, so caller mutations of
+	// the slice it passed in cannot alias into world state (Issue #17).
+	defsCopy := make([]construction.Definition, len(defs))
+	copy(defsCopy, defs)
+
 	w := &World{
 		Seed:       seed,
 		Day:        0,
 		Locations:  locations,
 		Pops:       pops,
-		Defs:       defs,
+		Defs:       defsCopy,
 		Queues:     queues,
 		partitions: numPartitions,
 	}
