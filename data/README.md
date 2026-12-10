@@ -16,6 +16,9 @@ text content. Rule of thumb: if it is *what the game is made of* (as opposed to
 
 - `map/` — locations, terrain, resources (present now; placeholder until
   map-data sourcing — see `map/README.md`).
+- `construction/` — construction project definitions (present now;
+  placeholder definitions for the construction slice — Issue #12; JSON,
+  read at the I/O boundary by `cmd/grand`).
 - `goods/` — good definitions (future slice).
 - `pops/` — pop-type definitions (future slice).
 - `strata/` — strata definitions (future slice).

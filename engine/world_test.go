@@ -1,12 +1,40 @@
 package engine
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/s1rlon/grand/engine/construction"
+)
+
+// testDefinitions is the shared in-memory definition set for engine tests.
+// Engine tests never touch the file system (content loading is cmd/grand's
+// job); this mirrors data/construction/definitions.json and is valid per
+// construction.Validate, ascending by ID.
+func testDefinitions() []construction.Definition {
+	return []construction.Definition{
+		{ID: 1, Name: "palisade", DurationDays: 20, DevelopmentDelta: 1},
+		{ID: 2, Name: "stone walls", DurationDays: 40, DevelopmentDelta: 2},
+		{ID: 3, Name: "granary", DurationDays: 30, DevelopmentDelta: 1},
+		{ID: 4, Name: "market square", DurationDays: 60, DevelopmentDelta: 3},
+	}
+}
+
+// hasDefinitionID reports whether defs holds an entry with id (linear scan —
+// no maps anywhere in the engine tree, tests included).
+func hasDefinitionID(defs []construction.Definition, id int64) bool {
+	for _, d := range defs {
+		if d.ID == id {
+			return true
+		}
+	}
+	return false
+}
 
 // Step 3 tests: world model + deterministic construction.
 
 func TestNewWorldIsSeedDeterministic(t *testing.T) {
-	w1 := NewWorld(42)
-	w2 := NewWorld(42)
+	w1 := NewWorld(42, testDefinitions())
+	w2 := NewWorld(42, testDefinitions())
 	if w1.StateHash() != w2.StateHash() {
 		t.Fatal("same seed produced different worlds")
 	}
@@ -19,7 +47,7 @@ func TestNewWorldIsSeedDeterministic(t *testing.T) {
 }
 
 func TestNewWorldIDsAreAscendingAndContiguous(t *testing.T) {
-	w := NewWorld(42)
+	w := NewWorld(42, testDefinitions())
 	for i, loc := range w.Locations {
 		if loc.ID != int64(i) {
 			t.Fatalf("location at index %d has ID %d", i, loc.ID)
@@ -42,15 +70,15 @@ func TestNewWorldIDsAreAscendingAndContiguous(t *testing.T) {
 }
 
 func TestNewWorldDifferentSeedsDiverge(t *testing.T) {
-	w1 := NewWorld(1)
-	w2 := NewWorld(2)
+	w1 := NewWorld(1, testDefinitions())
+	w2 := NewWorld(2, testDefinitions())
 	if w1.StateHash() == w2.StateHash() {
 		t.Fatal("different seeds produced identical worlds")
 	}
 }
 
 func TestPartitionsAreCompleteAndOrdered(t *testing.T) {
-	w := NewWorld(42)
+	w := NewWorld(42, testDefinitions())
 	total := 0
 	for k, part := range w.partLocs {
 		if k >= numPartitions {
@@ -71,5 +99,96 @@ func TestPartitionsAreCompleteAndOrdered(t *testing.T) {
 	}
 	if total != numLocations {
 		t.Fatalf("partitions hold %d locations, want %d", total, numLocations)
+	}
+}
+
+// Step 2 tests (Issue #12): construction state + seeded placeholder assignment.
+
+func TestNewWorldAssignsOneProjectPerLocation(t *testing.T) {
+	defs := testDefinitions()
+	w := NewWorld(42, defs)
+
+	if len(w.Queues) != len(w.Locations) {
+		t.Fatalf("Queues has %d entries, want %d (parallel to Locations)", len(w.Queues), len(w.Locations))
+	}
+	if len(w.Defs) != len(defs) {
+		t.Fatalf("World.Defs has %d definitions, want %d", len(w.Defs), len(defs))
+	}
+	for i, q := range w.Queues {
+		if q.Idle() {
+			t.Fatalf("location %d starts idle; every location must get exactly one project", w.Locations[i].ID)
+		}
+		if !hasDefinitionID(defs, q.ProjectID) {
+			t.Fatalf("location %d queued unknown project id %d", w.Locations[i].ID, q.ProjectID)
+		}
+		if q.ProgressDays != 0 {
+			t.Fatalf("location %d queue starts with progress %d, want 0", w.Locations[i].ID, q.ProgressDays)
+		}
+		if w.Locations[i].Development != 0 {
+			t.Fatalf("location %d starts with development %d, want 0", w.Locations[i].ID, w.Locations[i].Development)
+		}
+	}
+}
+
+func TestNewWorldAssignmentIsSeedAndDefsDeterministic(t *testing.T) {
+	defs := testDefinitions()
+	w1 := NewWorld(42, defs)
+	w2 := NewWorld(42, defs)
+	for i := range w1.Queues {
+		if w1.Queues[i] != w2.Queues[i] {
+			t.Fatalf("same seed + same defs produced different queues at index %d", i)
+		}
+	}
+	if w1.StateHash() != w2.StateHash() {
+		t.Fatal("same seed + same defs produced different worlds")
+	}
+
+	// A different seed redraws the seeded-chance assignment (fixed seeds:
+	// this comparison is itself deterministic).
+	w3 := NewWorld(43, defs)
+	same := true
+	for i := range w1.Queues {
+		if w1.Queues[i] != w3.Queues[i] {
+			same = false
+			break
+		}
+	}
+	if same {
+		t.Fatal("different seeds produced an identical placeholder assignment")
+	}
+}
+
+func TestPartIdxAreCompleteDisjointAndOrdered(t *testing.T) {
+	w := NewWorld(42, testDefinitions())
+
+	seen := make([]bool, numLocations)
+	total := 0
+	for k, idxs := range w.partLocIdx {
+		if k >= numPartitions {
+			t.Fatalf("unexpected partition %d", k)
+		}
+		for _, i := range idxs {
+			if i < 0 || i >= numLocations {
+				t.Fatalf("partition %d holds out-of-range location index %d", k, i)
+			}
+			if w.Locations[i].Region != k {
+				t.Fatalf("location index %d in partition %d has region %d", i, k, w.Locations[i].Region)
+			}
+			if seen[i] {
+				t.Fatalf("location index %d appears in two partitions", i)
+			}
+			seen[i] = true
+			total++
+		}
+		// Indices must be ascending (locations are ascending by ID, so the
+		// index order is a stable-ID order too).
+		for j := 1; j < len(idxs); j++ {
+			if idxs[j] <= idxs[j-1] {
+				t.Fatalf("partition %d indices are not ascending", k)
+			}
+		}
+	}
+	if total != numLocations {
+		t.Fatalf("partition index slices hold %d locations, want %d", total, numLocations)
 	}
 }
