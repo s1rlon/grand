@@ -52,7 +52,7 @@ summarized in the Issue #2 comment.
 │                          music/, sfx/, fonts/, graphics/ appear with the first asset
 ├── saves/  .cache/        runtime artifacts — gitignored
 ├── scripts/               repo-infra helpers (gh-app-token, env examples)
-├── docs/  pm/ plan/ implement/ review/ audit/  .opencode/  .github/  AGENTS.md
+├── docs/  pm/ plan/ implement/ review/ qa/ audit/  .opencode/  .github/  AGENTS.md
 ```
 
 **Principles:**

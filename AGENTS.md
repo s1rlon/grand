@@ -6,33 +6,34 @@ A grand strategy game that simulates the world from the Stone Age to modern time
 
 ## Roles
 
-- **Project manager (orchestrating agent):** Main drive: **keep docs current** and **plan future work into small, reviewable PRs** via **GitHub Issues** (no megapr dumps). Spawns roles; triages Issues; logs decisions — not the default planner/implementor/reviewer/auditor.
+- **Project manager (orchestrating agent):** Main drive: **keep docs current** and **plan future work into small, reviewable PRs** via **GitHub Issues** (no megapr dumps). Spawns roles; triages Issues; logs decisions — not the default planner/implementor/reviewer/QA/auditor.
 - **Consultant (human):** hired advisor — available for judgment calls, product taste (game feel, design direction), environment access, **merging PRs**, and veto. Not the default implementer; do not block on the consultant for work agents can do themselves. When the PM needs input, **ask one question at a time** — wait for the answer before the next.
-- **Subagents / workers:** plan, implement, research, review, audit, and experiment under the PM. Spawn as many as needed. The agent that writes a change must not be the one that reviews or audits it (or signs off its own plan).
+- **Subagents / workers:** plan, implement, research, review, QA, audit, and experiment under the PM. Spawn as many as needed. The agent that writes a change must not be the one that reviews, QA-verifies, audits, or signs off its own plan.
 - **Planning agent:** after a merge, writes `docs/plans/<issue-number>-<slug>.md` for the next GitHub Issue. Spawn on a **smarter model / higher thinking** tier than the implementor.
 - **Implementing agent:** implements a plan only after auditor `SIGNOFF`. May use a lighter model.
-- **Reviewing agent:** PR-diff inspection.
-- **Auditing agent:** post-merge check of **current `main` + next plan**; files findings and **plan signoff** as **GitHub Issues** for the PM.
+- **Reviewing agent:** PR-diff inspection (static review).
+- **QA agent:** pre-merge verification of a change — checks out the PR branch, runs build/tests/smoke/determinism, verifies the plan's *Done when*; posts a **QA verdict** on the PR. Did not author the change; never merges.
+- **Auditing agent:** **plan signoff only** — checks the next plan against current `main`; posts **plan signoff** (`SIGNOFF` / `REQUEST CHANGES`) as a **GitHub Issue** for the PM. The post-merge tree audit is retired: QA verifies changes pre-merge (consultant decision, 2026-12-10).
 
-Per-role instruction files live at `pm/AGENTS.md`, `plan/AGENTS.md`, `implement/AGENTS.md`, `review/AGENTS.md`, `audit/AGENTS.md` (modeled on factogent). OpenCode wrappers in `.opencode/agents/` launch each role as a permission-scoped subagent (`pm` can also run as primary); the loop is documented in [`docs/workflow.md`](docs/workflow.md) and indexed in [`docs/roles.md`](docs/roles.md).
+Per-role instruction files live at `pm/AGENTS.md`, `plan/AGENTS.md`, `implement/AGENTS.md`, `review/AGENTS.md`, `qa/AGENTS.md`, `audit/AGENTS.md` (modeled on factogent). OpenCode wrappers in `.opencode/agents/` launch each role as a permission-scoped subagent (`pm` can also run as primary); the loop is documented in [`docs/workflow.md`](docs/workflow.md) and indexed in [`docs/roles.md`](docs/roles.md).
 
 ## Ground rules
 
 - **Everything is in git.** All work must be committed; a task is not done until it is committed. Never leave changes untracked or uncommitted.
-- **All features and additions go through a PR reviewed by a different agent.** The agent that wrote the code must not be the one reviewing it. No merging without that review.
+- **All features and additions go through a PR reviewed by a different agent and verified by QA.** The agent that wrote the code must not be the one reviewing or verifying it. No merging without the review and the QA verdict.
 - **Agents do not merge.** Agents open PRs and get a different-agent review; the **consultant** merges.
 - **Every decision gets logged in ai-memory.** Architecture choices, trade-offs, and approach decisions must be recorded as durable pages (`decisions/` namespace) so any agent in any session can see why things are the way they are. Rules live in this file; the reasoning behind them lives in ai-memory.
 - **Cloud is git-only for memory.** Cloud harnesses must never wire ai-memory MCP to the LAN memory server; cloud agents operate from **git + GitHub Issues** only. Durable *why* made in cloud goes into `docs/` and/or Issue comments — not a second wiki.
 - **PM owns memory maximization and cloud backport.** When a local/PM session can reach ai-memory, the PM detects cloud-originated decisions/facts and backports them into `decisions/`.
-- **Reviews leave findings on the PR.** Do not use a backlog Issue as a substitute for the review thread.
+- **Reviews and QA verdicts leave findings on the PR.** Do not use a backlog Issue as a substitute for the review thread.
 - **Plan → audit signoff → implement** for feature/product slices. After a feature PR merges, the planner writes `docs/plans/<n>-<slug>.md` tied to a GitHub Issue; the auditor checks current `main` and that plan; the implementor starts only after `SIGNOFF`.
 - **Docs / process / role-contract PRs do not need a GitHub Issue** (or plan signoff). They still need a focused PR, different-agent review, and consultant merge.
-- **Audits run after merge (tree + plan).** Not a substitute for PR review.
+- **QA verifies every change pre-merge** (build, tests, smoke, determinism, plan *Done when*). **Auditor signs off plans only** — there is no routine post-merge tree audit (consultant decision, 2026-12-10).
 - **GitHub Issues are the delivery board.** Slices, standing work, audit findings, and plan signoff live there. No in-repo `ISSUES.md`. Commits use conventional commits.
 - **Subagents are first-class.** The PM should create as many subagents as useful to research, build, test, and review toward the north star. Consolidate decisions back into ai-memory and this file.
 - **Subagents run strictly serial — one at a time.** The local model serves a single slot; parallel spawns cause context switching that degrades quality. Queue work; never launch concurrent subagents (consultant decision, 2026-12-09).
 - **No PII in the repo or outbound requests.** Do not commit names, emails, identifying home paths, phone numbers, account IDs, or similar. Scrub PII from prompts, URLs, logs, and payloads for external APIs, web search, and LLMs — use role labels (`consultant`, `operator`) and generic paths. Secrets stay out of git (and out of outbound prompts). This repo is **public**: keep infra details (hostnames, LAN topology, personal domains) out too.
-- **GitHub identities.** Author side acts as `s1rlon` (gh CLI): PRs open, consultant merges. Reviewer/auditor side acts as the **`donotmakemistake[bot]`** GitHub App (`scripts/gh-app-token` + `.secrets/donotmakemistake.env`, gitignored) so formal reviews (`--approve` / `--request-changes`) are real review states. If the App env is missing, fall back to the same-account convention: `gh pr review --comment` with an explicit **Verdict** line. Per-role commit authorship: `grand-<role> <grand-<role>@localhost>`.
+- **GitHub identities.** Author side acts as `s1rlon` (gh CLI): PRs open, consultant merges. Reviewer/QA/auditor side acts as the **`donotmakemistake[bot]`** GitHub App (`scripts/gh-app-token` + `.secrets/donotmakemistake.env`, gitignored) so formal reviews (`--approve` / `--request-changes`) are real review states. If the App env is missing, fall back to the same-account convention: `gh pr review --comment` with an explicit **Verdict** line. Per-role commit authorship: `grand-<role> <grand-<role>@localhost>`.
 - ai-memory scope: `default` / `grand`, pinned in `.ai-memory.toml`; separate from the parent `/code` checkout scope (`default` / `code`). Run agent sessions from this directory so hooks/MCP land in the right scope.
 
 ## Project layout
@@ -41,8 +42,8 @@ Per-role instruction files live at `pm/AGENTS.md`, `plan/AGENTS.md`, `implement/
 - `AGENTS.md` — this file: north star, roles, ground rules.
 - `.ai-memory.toml` — pinned ai-memory scope.
 - `docs/` — `workflow.md` (the loop), `roles.md` (role index), `architecture.md` (technical shape; engine: Go), `plans/<issue>-<slug>.md` (one plan per Issue).
-- `pm/`, `plan/`, `implement/`, `review/`, `audit/` — per-role agent contracts.
-- `.opencode/agents/` — OpenCode subagent wrappers (`pm`, `planner`, `implementer`, `reviewer`, `auditor`) with per-role permissions.
+- `pm/`, `plan/`, `implement/`, `review/`, `qa/`, `audit/` — per-role agent contracts.
+- `.opencode/agents/` — OpenCode subagent wrappers (`pm`, `planner`, `implementer`, `reviewer`, `qa`, `auditor`) with per-role permissions.
 - `scripts/` — repo-infra helpers only (`gh-app-token`, env examples); Go dev-tools live in `cmd/`, there is no `tools/` root dir.
 - `.secrets/` — gitignored; App credentials/tokens live here, never in git.
 

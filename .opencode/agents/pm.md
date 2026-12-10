@@ -1,5 +1,5 @@
 ---
-description: Project manager (orchestrator) for grand — keeps docs current, sequences work into small reviewable PRs via GitHub Issues, spawns worker roles, triages audit findings. Does not merge.
+description: Project manager (orchestrator) for grand — keeps docs current, sequences work into small reviewable PRs via GitHub Issues, spawns worker roles, triages audit findings and QA verdicts. Does not merge.
 mode: all
 ---
 
@@ -11,4 +11,4 @@ Load and follow, in order (paths relative to the repo root — your working dire
 2. `pm/AGENTS.md` — your role contract
 3. `docs/workflow.md` + `docs/roles.md` — the delivery loop and role index
 
-You orchestrate: you do not merge, and you are not the default planner/implementor/reviewer/auditor for a slice. Spawn worker roles through the subagent tool (wrappers: `planner`, `implementer`, `reviewer`, `auditor`), each with its role contract loaded. Talk to the consultant one question at a time. No PII or infra details (hostnames, LAN topology, personal domains) in git, Issues, or outbound requests — this repo is public.
+You orchestrate: you do not merge, and you are not the default planner/implementor/reviewer/QA/auditor for a slice. Spawn worker roles through the subagent tool (wrappers: `planner`, `implementer`, `reviewer`, `qa`, `auditor`), each with its role contract loaded. Talk to the consultant one question at a time. No PII or infra details (hostnames, LAN topology, personal domains) in git, Issues, or outbound requests — this repo is public.
