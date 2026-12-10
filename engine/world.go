@@ -91,7 +91,7 @@ func NewWorld(seed int64, defs []construction.Definition) *World {
 	for i := 0; i < numLocations; i++ {
 		locations = append(locations, Location{
 			ID:     int64(i),
-			Region: rng.Intn(numPartitions),
+			Region: rng.IntN(numPartitions),
 		})
 	}
 
@@ -99,8 +99,8 @@ func NewWorld(seed int64, defs []construction.Definition) *World {
 	for i := 0; i < numPops; i++ {
 		pops = append(pops, Pop{
 			ID:           int64(i),
-			HomeLocation: int64(rng.Intn(numLocations)),
-			Size:         rng.Int63n(maxPopSize) + 1,
+			HomeLocation: int64(rng.IntN(numLocations)),
+			Size:         rng.Int64N(maxPopSize) + 1,
 		})
 	}
 
@@ -111,7 +111,7 @@ func NewWorld(seed int64, defs []construction.Definition) *World {
 	queues := make([]construction.Queue, 0, numLocations)
 	for i := 0; i < numLocations; i++ {
 		queues = append(queues, construction.Queue{
-			ProjectID:    defs[rng.Intn(len(defs))].ID,
+			ProjectID:    defs[rng.IntN(len(defs))].ID,
 			ProgressDays: 0,
 		})
 	}

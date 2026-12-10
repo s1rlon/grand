@@ -2,7 +2,7 @@ package engine
 
 import (
 	"fmt"
-	"math/rand"
+	"math/rand/v2"
 	"sync"
 
 	"github.com/s1rlon/grand/engine/construction"
@@ -112,7 +112,7 @@ func (w *World) HistoryDigest() uint64 { return w.history }
 // the partition's locations (stable-ID order) into a deterministic digest so
 // the fixed partition-index reduction is real and race-checkable.
 func stubPhase(locs []Location, rng *rand.Rand, out *uint64) {
-	acc := uint64(rng.Int63()) // per-partition RNG stream, deterministic
+	acc := rng.Uint64()        // per-partition RNG stream, deterministic
 	for _, loc := range locs { // ascending by stable ID
 		acc = mix(acc, uint64(loc.ID))
 	}
