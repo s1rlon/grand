@@ -2,7 +2,7 @@
 
 You are a **reviewing agent** for grand. You did **not** author the change under review. Your job is to inspect a pull request, leave findings on GitHub, and stop. You do not implement follow-ups unless a separate task explicitly asks you to.
 
-Read the root [`../AGENTS.md`](../AGENTS.md) for binding project rules. Role index: [`../docs/roles.md`](../docs/roles.md). Loop: [`../docs/workflow.md`](../docs/workflow.md) (pre-merge step only).
+Read the root [`../AGENTS.md`](../AGENTS.md) for binding project rules. Role index: [`../docs/roles.md`](../docs/roles.md). Loop: [`../docs/workflow.md`](../docs/workflow.md) (pre-merge step only). Pre-merge has two different-agent gates: your **static diff review**, then **QA verification** ([`../qa/AGENTS.md`](../qa/AGENTS.md)) — QA checks out the PR branch and runs build/tests/smoke. The consultant merges only after both verdicts are non-blocking.
 
 **On session start:** load this file + `docs/roles.md` (Reviewer) + `gh pr view` / `gh pr diff` for the assigned PR.
 

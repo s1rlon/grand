@@ -55,7 +55,7 @@ One paragraph: what "done" means for this slice.
 1. Ordered implementation steps (small enough to review).
 
 ## Done when
-Checklist the reviewer/auditor can verify.
+Checklist the reviewer and QA can verify (QA runs it pre-merge).
 
 ## Risks / open questions
 - …

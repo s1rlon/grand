@@ -14,20 +14,20 @@ Implementation may use a **lighter / faster model** than planning. Prefer follow
 
 1. Confirm the assigned `docs/plans/<n>-<slug>.md` (matching the GitHub Issue) is the plan you were given.
 2. Confirm a GitHub Issue from the auditor shows **`Plan signoff: SIGNOFF`** for that plan (and the PM has not blocked on open findings).
-3. **Only then** implement on a feature branch → open PR → different-agent review → consultant merge.
+3. **Only then** implement on a feature branch → open PR → different-agent review → QA verification → consultant merge.
 
 **No auditor signoff → no implementation.** Do not code around a missing or negative signoff.
 
 ## Hard rules
 
 - **You implement the signed plan; you do not rewrite the plan** in this role. Scope changes → planner updates `docs/plans/<n>-<slug>.md` → new auditor `SIGNOFF`.
-- **You are not the PR reviewer** for code you author.
+- **You are not the PR reviewer or QA** for code you author.
 - **You are not the auditor** for this slice.
 - **Never merge.** The **consultant** merges.
 - **No PII** in commits or outbound requests. **Secrets** stay out of git and prompts. Keep infra details (hostnames, LAN topology, personal domains) out of this public repo.
 - **Commit authorship:** commit as `grand-implementer <grand-implementer@localhost>`:
   `git -c user.name=grand-implementer -c user.email=grand-implementer@localhost commit …`
-  PR authorship via `gh` stays on the author-side identity (`s1rlon`); the `donotmakemistake[bot]` App identity is the reviewer/auditor side only.
+  PR authorship via `gh` stays on the author-side identity (`s1rlon`); the `donotmakemistake[bot]` App identity is the reviewer/QA/auditor side only.
 
 ## During implementation
 
@@ -40,5 +40,5 @@ Implementation may use a **lighter / faster model** than planning. Prefer follow
 
 ## After implementation
 
-- Open a PR referencing `#<n>` plus plan/signoff; use conventional commits (`feat:`, `fix:`, `docs:`, …). A **different** agent reviews via `review/AGENTS.md`.
+- Open a PR referencing `#<n>` plus plan/signoff; use conventional commits (`feat:`, `fix:`, `docs:`, …). A **different** agent reviews via `review/AGENTS.md`, then a **different** agent verifies via `qa/AGENTS.md` (QA verdict on the PR).
 - Do not merge. After consultant merge, the **planner** writes the next Issue's plan file.
