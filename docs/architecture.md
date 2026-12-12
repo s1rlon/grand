@@ -23,7 +23,7 @@ The engine is **Go**: deterministic, phase-parallel, discrete **daily ticks**, T
 **Determinism contract** (enforced in `engine/`):
 
 - Discrete integer `Day` (+1 per tick); no wall-clock, no floats in sim state.
-- Only explicitly seeded RNG (`engine/determinism.go`); global `math/rand` functions are banned inside `engine/`.
+- Only explicitly seeded RNG (`engine/determinism.go`); the global functions of `math/rand` and `math/rand/v2` are banned inside `engine/`.
 - No map iteration on sim paths — sorted / stable-ID traversal only (Go randomizes map order).
 - Per-partition RNG derived from `(seed, day, phase, partition)` via a single pure function; results merged in partition-index order regardless of goroutine completion (WaitGroup per phase boundary).
 - Canonical fixed-order encoding (fixed-width big-endian integers) → SHA-256 state hash; same seed → same hash across processes/runs.

@@ -7,6 +7,7 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"os"
@@ -54,8 +55,9 @@ func main() {
 	}
 }
 
-// run implements `grand run --seed <n> --days <n>`. Missing or invalid
-// arguments print usage and exit non-zero.
+// run implements `grand run --seed <n> --days <n>`. `-h`/`-help` prints
+// usage (stderr, via the flag package) and exits 0, like top-level help;
+// missing or invalid arguments print usage and exit non-zero.
 func run(args []string) {
 	fs := flag.NewFlagSet("run", flag.ContinueOnError)
 	fs.SetOutput(os.Stderr)
@@ -63,6 +65,11 @@ func run(args []string) {
 	days := fs.Int("days", 0, "number of days to simulate")
 
 	if err := fs.Parse(args); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			// -h / -help: usage already printed to stderr; exit 0,
+			// consistent with top-level help.
+			return
+		}
 		fmt.Fprint(os.Stderr, usage)
 		os.Exit(2)
 	}

@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/s1rlon/grand/engine/construction"
@@ -74,6 +75,27 @@ func TestNewWorldDifferentSeedsDiverge(t *testing.T) {
 	w2 := NewWorld(2, testDefinitions())
 	if w1.StateHash() == w2.StateHash() {
 		t.Fatal("different seeds produced identical worlds")
+	}
+}
+
+// TestNewWorldSeedsOffsetByLegacyModulusProduceDistinctWorlds is the Issue
+// #19 regression: seeds offset by the legacy math/rand.NewSource modulus
+// (2^31-1) used to generate identical worlds because the seed was truncated
+// modulo 2^31-1 before seeding. Compare the actual sim state (Locations and
+// Pops), NOT StateHash — StateHash only differed pre-fix because it hashes
+// w.Seed itself. The negative-seed pair (-1 vs -1+(2^31-1)) is the audit's
+// verified collision; both pairs must differ post-fix.
+func TestNewWorldSeedsOffsetByLegacyModulusProduceDistinctWorlds(t *testing.T) {
+	const offset = int64(1)<<31 - 1
+	for _, seed := range []int64{1, 42, -1} {
+		w1 := NewWorld(seed, testDefinitions())
+		w2 := NewWorld(seed+offset, testDefinitions())
+		if slices.Equal(w1.Locations, w2.Locations) {
+			t.Fatalf("seeds %d and %d produced identical Locations", seed, seed+offset)
+		}
+		if slices.Equal(w1.Pops, w2.Pops) {
+			t.Fatalf("seeds %d and %d produced identical Pops", seed, seed+offset)
+		}
 	}
 }
 

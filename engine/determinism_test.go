@@ -8,7 +8,7 @@ func TestNewRNGSameSeedIdenticalStream(t *testing.T) {
 	a := newRNG(42)
 	b := newRNG(42)
 	for i := 0; i < 100; i++ {
-		if a.Int63() != b.Int63() {
+		if a.Uint64() != b.Uint64() {
 			t.Fatalf("stream position %d diverged for the same seed", i)
 		}
 	}
@@ -19,13 +19,37 @@ func TestNewRNGDifferentSeedsDiverge(t *testing.T) {
 	b := newRNG(2)
 	diverged := false
 	for i := 0; i < 10; i++ {
-		if a.Int63() != b.Int63() {
+		if a.Uint64() != b.Uint64() {
 			diverged = true
 			break
 		}
 	}
 	if !diverged {
 		t.Fatal("different seeds never produced different values")
+	}
+}
+
+// TestNewRNGSeedsOffsetByLegacyModulusDiverge is the Issue #19 regression:
+// legacy math/rand.NewSource truncated seeds modulo 2^31-1, so a seed and
+// that seed plus (2^31-1) collided into identical streams (the audit
+// verified 1 vs 1+(2^31-1) and -1 vs -1+(2^31-1)). math/rand/v2 PCG seeding
+// from two full 64-bit words must keep them distinct — negative seeds
+// included.
+func TestNewRNGSeedsOffsetByLegacyModulusDiverge(t *testing.T) {
+	const offset = int64(1)<<31 - 1 // legacy NewSource reduced seeds mod 2^31-1
+	for _, seed := range []int64{0, 1, 42, -1} {
+		a := newRNG(seed)
+		b := newRNG(seed + offset)
+		diverged := false
+		for i := 0; i < 100; i++ {
+			if a.Uint64() != b.Uint64() {
+				diverged = true
+				break
+			}
+		}
+		if !diverged {
+			t.Fatalf("seeds %d and %d produced identical RNG streams", seed, seed+offset)
+		}
 	}
 }
 
