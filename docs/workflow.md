@@ -42,7 +42,7 @@ OpenCode launches the worker roles as subagents via `.opencode/agents/{planner,i
 
 ### Step detail
 
-1. **Plan.** After a merge (or when the PM nominates the next Issue), the **planner** writes `docs/plans/<issue-number>-<slug>.md` on a **smarter model / higher thinking** tier. No feature coding in the planning session. The PM ensures the plan is a **reviewably small PR** (aim ≪ 500 lines net; 5000+ is unacceptable — split). Plans respect **module shape** (`docs/architecture.md`) and name their **north-star pillar(s)**.
+1. **Plan.** After a merge (or when the PM nominates the next Issue), the **planner** writes `docs/plans/<issue-number>-<slug>.md` on a **smarter model / higher thinking** tier. No feature coding in the planning session. The PM ensures the plan is a **reviewably small PR** (hard cap 1000 lines net — consultant, 2026-12-14; aim well under; 5000+ is unacceptable — split). Plans respect **module shape** (`docs/architecture.md`) and name their **north-star pillar(s)**.
 2. **Plan signoff (auditor).** A different agent loads `audit/AGENTS.md` and checks the plan against current `main`: sound, feasible, reviewably small, *Done when* verifiable by QA. Posts **one** signoff Issue: `Plan signoff: SIGNOFF | REQUEST CHANGES` (+ `audit:` findings when something blocks the slice). `REQUEST CHANGES` → planner revises → re-audit.
 3. **Implement.** The implementor codes the signed plan on a feature branch. Scope changes require the **planner** to update the plan and a **new** auditor `SIGNOFF` before continuing.
 4. **Open a PR** referencing the GitHub Issue **for feature/product slices**. Docs/process-only PRs skip the Issue. Everything in git; unfinished work is not done until committed.
@@ -70,7 +70,7 @@ OpenCode launches the worker roles as subagents via `.opencode/agents/{planner,i
 - [ ] Commits on feature work follow conventional commit types.
 - [ ] Planner and implementor are separate roles; planner sessions use a stronger model tier.
 - [ ] Docs match claimed behavior; every plan names its **north-star pillar(s)**.
-- [ ] Planned/landed PRs stay **reviewably small** (no ~5000+ line dumps).
+- [ ] Planned/landed PRs stay **reviewably small** (within the 1000-line cap; no ~5000+ line dumps).
 - [ ] New code keeps **module shape**: no catch-all megafiles; domain modules + helpers.
 - [ ] No feature implementation without **`Plan signoff: SIGNOFF`** for that issue's plan file.
 - [ ] Every PR has a **different-agent** review (Verdict) **and** a **different-agent** QA verification (QA verdict) before consultant merge.
