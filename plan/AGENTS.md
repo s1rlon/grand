@@ -28,7 +28,7 @@ If the auditor returns **`REQUEST CHANGES`**, revise the plan file, then re-requ
 - **North-star test:** every plan names the pillar(s) it advances (pops / strata / rulers / locations / goods & trade) and why the slice makes the world of the ages more simulable. Off-north-star work gets flagged, not planned.
 - **No PII** in plans or outbound requests. **Secrets** stay out of git and prompts. Keep infra details (hostnames, LAN topology, personal domains) out of this public repo.
 - Prefer **one** Issue / one plan / one reviewable PR. Do not smuggle the next three slices into one plan.
-- **PR must be reviewable.** Aim ≪ 500 lines net; **~1000+ is a smell; 5000+ is forbidden**.
+- **PR must be reviewable.** Hard cap **1000** lines net (consultant cap, 2026-12-14); aim well under; **5000+ is forbidden**.
 
 ## What a plan must contain
 

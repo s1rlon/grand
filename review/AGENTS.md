@@ -31,8 +31,8 @@ Read the root [`../AGENTS.md`](../AGENTS.md) for binding project rules. Role ind
 2. Root `AGENTS.md`, relevant `docs/`, and any touched tool README — docs must match behavior.
 3. **North star:** does the change ladder up to the world simulation (pops / strata / rulers / locations / goods & trade)? Off-north-star scope creeping in → REQUEST CHANGES.
 4. Diff: correctness, regressions, missing tests/smoke for new behavior, broken links, layout rules (tools in their own top-level dirs; no drive-by refactors).
-5. **Reviewability / size:** megadump (~1000+ lines of mixed concern, or ~5000+) → prefer **REQUEST CHANGES** to split. Do not rubber-stamp unreviewable PRs.
-6. **Module shape:** flag new megafile growth, unrelated domains crammed into one file, layout inconsistency vs peers. PR-size ≪ 500 does not excuse catch-all modules.
+5. **Reviewability / size:** over the **1000-line cap** (consultant, 2026-12-14), or megadump (~5000+ lines of mixed concern) → prefer **REQUEST CHANGES** to split. Do not rubber-stamp unreviewable PRs.
+6. **Module shape:** flag new megafile growth, unrelated domains crammed into one file, layout inconsistency vs peers. PR-size within the cap does not excuse catch-all modules.
 7. PII, secrets, or infra details (hostnames, LAN topology, personal domains) accidentally introduced in the diff — this repo is public.
 
 ## How to post the review

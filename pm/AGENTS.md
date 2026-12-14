@@ -48,7 +48,7 @@ Require `feat` / `fix` / `docs` / `chore` / `ci` / … on commits and matching P
 
 | Signal | Expectation |
 |---|---|
-| Diff lines (non-generated) | Aim **≪ 500** net churn per PR; **~1000+** is a smell; **5000+ is unacceptable** — split before review |
+| Diff lines (non-generated) | Hard cap **1000** net churn per PR (consultant cap, 2026-12-14); aim well under; **5000+ is unacceptable** — split before review |
 | Files touched | Tight set, one concern; sprawl → split |
 | Mixed concerns | Docs-only, refactor-only, feature work → **separate PRs** |
 
