@@ -1,14 +1,11 @@
 // Package control is the shared, frontend-agnostic control surface over one
 // world (consultant directive, 2026-12-14): every UI — MCP today, TUI and
 // grand-server later — binds to this facade; no frontend grows private
-// engine access.
-//
-// Purity: the facade is pure — bytes only, no file I/O (that stays in
-// cmd/grand-mcp, the only place save paths are touched). It reaches World
-// state through the engine's public API and the engine's snapshot seam
-// (Snapshot/Restore); World internals (history, partition buffers) stay
-// encapsulated in engine/. Thin and deterministic: every method maps 1:1
-// onto an engine operation over the one guarded world.
+// engine access. It is pure (bytes only, no file I/O — that stays in
+// cmd/grand-mcp) and reaches World state through the engine's public API and
+// snapshot seam (Snapshot/Restore); World internals stay encapsulated in
+// engine/. Every method maps 1:1 onto an engine operation over the one
+// mutex-guarded world.
 package control
 
 import (
@@ -40,16 +37,14 @@ type PopView struct {
 	Size         int64 `json:"size"`
 }
 
-// Control is the shared control surface over one world. One Control owns one
-// *engine.World; a mutex guards it so concurrent frontends (MCP sessions,
-// future UIs) cannot race the sim. The zero value is not usable — use New.
+// Control is the shared control surface over one mutex-guarded *engine.World
+// (one world per process). The zero value is not usable — use New.
 type Control struct {
 	mu sync.Mutex
 	w  *engine.World
 }
 
-// New returns a Control over w. The caller owns w until New; from then on the
-// Control is the only seam to it.
+// New returns a Control over w; from then on the Control is the only seam.
 func New(w *engine.World) *Control { return &Control{w: w} }
 
 // GetState returns the world's identity, position in time, and state hash.

@@ -1,9 +1,9 @@
 // Command grand-mcp runs the grand world simulation in-process and exposes
 // it to MCP clients over a stdio MCP session (plan #32, process model (a):
 // one world per process). It is the I/O boundary for the MCP slice: flags,
-// construction content loading, save/load file access (the only place save
-// paths are touched), and stdio wiring. The simulation itself is pure
-// engine/; the shared control surface is control/; the MCP adapter is mcp/.
+// content loading, save/load file access (the only place save paths are
+// touched), and stdio wiring. The sim is pure engine/; the shared control
+// surface is control/; the adapter is mcp/.
 package main
 
 import (
@@ -22,10 +22,8 @@ import (
 	"github.com/s1rlon/grand/mcp"
 )
 
-// constructionContentPath is where construction definitions live, relative
-// to the current working directory (run from the repo root), same as
-// cmd/grand. The wire-loader duplication is planned (plan #32): dedupe when
-// a shared content package earns its keep.
+// constructionContentPath: construction definitions live here, relative to
+// the working directory (run from the repo root), same as cmd/grand.
 const constructionContentPath = "data/construction/definitions.json"
 
 const usage = `grand-mcp - MCP control service (in-process stdio server)
@@ -34,13 +32,9 @@ usage:
   grand-mcp --seed <n>          fresh world from seed
   grand-mcp --save <path>       resume world from a save file
 
-  --seed <n>     world seed (integer)
-  --save <path>  save file to resume from
-
 Exactly one of --seed / --save is required. Construction definitions are
-read from data/construction/definitions.json relative to the current
-directory — run from the repo root. The server speaks MCP over stdio:
-world state queries, time advance, save/load (tool surface: mcp/).
+read from data/construction/definitions.json (run from the repo root). The
+server speaks MCP over stdio: state queries, time advance, save/load.
 `
 
 func main() {
@@ -73,7 +67,7 @@ func main() {
 	}
 
 	// Build the one world this process owns: fresh from seed, or resumed
-	// from a save file (the engine snapshot seam).
+	// from a save file via the engine snapshot seam.
 	var world *engine.World
 	if haveSave {
 		data, err := os.ReadFile(*savePath)
@@ -102,7 +96,6 @@ func main() {
 			return os.WriteFile(path, data, 0o644)
 		},
 	})
-	// Run blocks until the client closes the connection (clean: nil).
 	if err := srv.Run(context.Background(), &mcpsdk.StdioTransport{}); err != nil {
 		fmt.Fprintf(os.Stderr, "mcp server: %v\n", err)
 		os.Exit(1)
@@ -119,8 +112,8 @@ type wireDefinition struct {
 }
 
 // loadConstructionDefinitions reads the construction content, wire-decodes
-// it (stdlib JSON), orders it ascending by ID, and validates it via the
-// engine's pure schema — same contract as cmd/grand.
+// it, orders it ascending by ID, and validates it via the engine's pure
+// schema — same contract as cmd/grand.
 func loadConstructionDefinitions() ([]construction.Definition, error) {
 	data, err := os.ReadFile(constructionContentPath)
 	if err != nil {

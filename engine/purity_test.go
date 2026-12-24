@@ -1,11 +1,10 @@
 package engine
 
 // Import-scanning purity guard (plan #32 step 1): every .go file under
-// engine/ (this tree, recursively) must not import the I/O package roots
+// engine/ (recursively, tests included) must not import the I/O package roots
 // banned by the determinism contract (engine/determinism.go): os, net, io,
 // log — exact or as a path prefix (net/http, io/fs, ...). fmt is allowed for
-// errors only. Stdlib go/parser only — no new deps. The guard scans test
-// files too, including this one: they must stay clean as well.
+// errors only. Stdlib go/parser only — no new deps.
 
 import (
 	"go/ast"
@@ -37,8 +36,7 @@ func bannedImportsIn(f *ast.File) []string {
 }
 
 // scanImports parses src as the Go file named filename and returns banned
-// imports. A parse error is reported as a violation (fail closed: an
-// unscannable file cannot be proven pure).
+// imports; a parse error is reported as a violation (fail closed).
 func scanImports(filename string, src []byte) []string {
 	f, err := parser.ParseFile(token.NewFileSet(), filename, src, parser.ImportsOnly)
 	if err != nil {
@@ -48,9 +46,8 @@ func scanImports(filename string, src []byte) []string {
 }
 
 // collectGoFiles returns every .go file under dir, recursively. filepath.Glob
-// matches non-hidden entries only (hidden dirs are skipped); recursing into a
-// non-directory entry yields nothing, so no os.Stat is needed — this test
-// file must itself stay free of banned imports.
+// matches non-hidden entries only; recursing into a non-directory entry yields
+// nothing, so no os.Stat is needed — this test file stays clean itself.
 func collectGoFiles(dir string) []string {
 	entries, err := filepath.Glob(filepath.Join(dir, "*"))
 	if err != nil {
@@ -67,8 +64,8 @@ func collectGoFiles(dir string) []string {
 	return out
 }
 
-// TestEngineTreeHasNoBannedImports walks every .go file under engine/ (the
-// test working directory) and fails on any banned import.
+// TestEngineTreeHasNoBannedImports walks every .go file under engine/ and
+// fails on any banned import.
 func TestEngineTreeHasNoBannedImports(t *testing.T) {
 	files := collectGoFiles(".")
 	if len(files) == 0 {
@@ -90,9 +87,8 @@ func TestEngineTreeHasNoBannedImports(t *testing.T) {
 	}
 }
 
-// TestScanImportsCatchesBannedRoots proves the scanner itself detects
-// violations: every banned root (exact and prefixed) is caught, allowed
-// packages are not.
+// TestScanImportsCatchesBannedRoots proves the scanner detects violations:
+// every banned root (exact and prefixed) is caught, allowed packages are not.
 func TestScanImportsCatchesBannedRoots(t *testing.T) {
 	src := []byte(`package x
 
@@ -115,9 +111,10 @@ import (
 	}
 }
 
-// TestScanImportsAcceptsCleanFile proves the scanner does not false-positive.
-func TestScanImportsAcceptsCleanFile(t *testing.T) {
-	src := []byte(`package x
+// TestScanImportsCleanAndBroken proves the scanner does not false-positive on
+// a clean file and fails closed (reports, never skips) on an unscannable one.
+func TestScanImportsCleanAndBroken(t *testing.T) {
+	clean := []byte(`package x
 
 import (
 	"encoding/json"
@@ -127,14 +124,9 @@ import (
 	"github.com/s1rlon/grand/engine/construction"
 )
 `)
-	if got := scanImports("clean.go", src); len(got) != 0 {
+	if got := scanImports("clean.go", clean); len(got) != 0 {
 		t.Fatalf("scanImports flagged a clean file: %v", got)
 	}
-}
-
-// TestScanImportsFailsClosedOnParseError proves an unscannable file is
-// reported, not skipped.
-func TestScanImportsFailsClosedOnParseError(t *testing.T) {
 	if got := scanImports("broken.go", []byte("this is not go")); len(got) != 1 {
 		t.Fatalf("scanImports on unparseable source: got %v, want 1 parse-error violation", got)
 	}

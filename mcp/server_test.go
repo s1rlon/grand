@@ -1,9 +1,8 @@
 package mcp
 
 // Adapter tests (plan #32 step 3): every tool is driven through a real MCP
-// client session over the SDK's in-memory transport. The adapter itself only
-// translates MCP <-> control/; these tests build fixture worlds with
-// engine.NewWorld (test-only) and use the engine as hash ground truth.
+// client session over the SDK in-memory transport. Fixture worlds use
+// engine.NewWorld (test-only); the adapter itself never imports engine.
 
 import (
 	"context"
@@ -23,8 +22,6 @@ func testDefs() []construction.Definition {
 	return []construction.Definition{
 		{ID: 1, Name: "palisade", DurationDays: 20, DevelopmentDelta: 1},
 		{ID: 2, Name: "stone walls", DurationDays: 40, DevelopmentDelta: 2},
-		{ID: 3, Name: "granary", DurationDays: 30, DevelopmentDelta: 1},
-		{ID: 4, Name: "market square", DurationDays: 60, DevelopmentDelta: 3},
 	}
 }
 
@@ -49,14 +46,11 @@ func testSession(t *testing.T) (*mcpsdk.ClientSession, *fakeFiles) {
 	ctl := control.New(engine.NewWorld(42, testDefs()))
 	files := &fakeFiles{files: map[string][]byte{}}
 	srv := NewServer(ctl, FileIO{ReadFile: files.ReadFile, WriteFile: files.WriteFile})
-
 	ct, st := mcpsdk.NewInMemoryTransports()
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
 	go func() { _ = srv.Run(ctx, st) }()
-
-	client := mcpsdk.NewClient(&mcpsdk.Implementation{Name: "grand-test"}, nil)
-	cs, err := client.Connect(ctx, ct, nil)
+	cs, err := mcpsdk.NewClient(&mcpsdk.Implementation{Name: "grand-test"}, nil).Connect(ctx, ct, nil)
 	if err != nil {
 		t.Fatalf("client connect: %v", err)
 	}
@@ -64,9 +58,9 @@ func testSession(t *testing.T) (*mcpsdk.ClientSession, *fakeFiles) {
 	return cs, files
 }
 
-// decode round-trips StructuredContent into T — proving the result is
-// schema-valid (the SDK validates output against the inferred schema
-// server-side) and shaped as declared.
+// decode round-trips StructuredContent into T; the SDK validates output
+// against the inferred schema server-side, so a decodable result is
+// schema-valid.
 func decode[T any](t *testing.T, res *mcpsdk.CallToolResult) T {
 	t.Helper()
 	b, err := json.Marshal(res.StructuredContent)
@@ -118,11 +112,8 @@ func TestGetStateTool(t *testing.T) {
 		t.Fatal("get_state returned no content")
 	}
 	st := decode[control.State](t, res)
-	if st.Seed != 42 || st.Day != 0 || st.LocationCount != 32 || st.PopCount != 256 {
-		t.Fatalf("get_state = %+v, want seed 42 day 0 counts 32/256", st)
-	}
-	if st.StateHash == "" {
-		t.Fatal("get_state returned empty state hash")
+	if st.Seed != 42 || st.Day != 0 || st.LocationCount != 32 || st.PopCount != 256 || st.StateHash == "" {
+		t.Fatalf("get_state = %+v, want seed 42, day 0, counts 32/256, non-empty hash", st)
 	}
 }
 
@@ -140,16 +131,11 @@ func TestListToolsContent(t *testing.T) {
 
 func TestAdvanceDaysTool(t *testing.T) {
 	cs, _ := testSession(t)
-	res := call(t, cs, "world.advance_days", map[string]any{"days": 30})
-	st := decode[control.State](t, res)
-	if st.Day != 30 {
-		t.Fatalf("advance_days day = %d, want 30", st.Day)
-	}
-	// Ground truth: the engine advanced the same way.
+	st := decode[control.State](t, call(t, cs, "world.advance_days", map[string]any{"days": 30}))
 	direct := engine.NewWorld(42, testDefs())
 	direct.AdvanceDays(30)
-	if st.StateHash != direct.StateHash() {
-		t.Fatalf("advance_days hash = %s, want %s", st.StateHash, direct.StateHash())
+	if st.Day != 30 || st.StateHash != direct.StateHash() {
+		t.Fatalf("advance_days = day %d hash %s, want day 30 hash %s", st.Day, st.StateHash, direct.StateHash())
 	}
 }
 
@@ -164,24 +150,17 @@ func TestAdvanceDaysNegativeIsCleanError(t *testing.T) {
 	if !res.IsError {
 		t.Fatal("advance_days(-1) did not report a tool error")
 	}
-	// The session survives a tool error.
-	call(t, cs, "world.get_state", nil)
+	call(t, cs, "world.get_state", nil) // the session survives a tool error
 }
 
 func TestSaveLoadTools(t *testing.T) {
 	cs, files := testSession(t)
 	before := decode[control.State](t, call(t, cs, "world.advance_days", map[string]any{"days": 7}))
-
 	saved := decode[saveOut](t, call(t, cs, "world.save", map[string]any{"path": "saves/test.grand"}))
-	if saved.Path != "saves/test.grand" || saved.Bytes == 0 {
-		t.Fatalf("save = %+v, want path set and bytes > 0", saved)
+	if saved.Path != "saves/test.grand" || saved.Bytes == 0 || len(files.files["saves/test.grand"]) == 0 {
+		t.Fatalf("save = %+v, want path set and bytes written", saved)
 	}
-	if len(files.files["saves/test.grand"]) == 0 {
-		t.Fatal("save wrote no bytes")
-	}
-
-	// Load into a world that has moved on: state must be replaced.
-	call(t, cs, "world.advance_days", map[string]any{"days": 100})
+	call(t, cs, "world.advance_days", map[string]any{"days": 100}) // move the world on
 	loaded := decode[control.State](t, call(t, cs, "world.load", map[string]any{"path": "saves/test.grand"}))
 	if loaded != before {
 		t.Fatalf("state after load = %+v, want pre-save %+v", loaded, before)
@@ -191,20 +170,14 @@ func TestSaveLoadTools(t *testing.T) {
 func TestSaveLoadBadInputIsCleanError(t *testing.T) {
 	cs, files := testSession(t)
 	call(t, cs, "world.save", map[string]any{"path": "saves/good.grand"})
-
-	// Nonexistent path.
-	if res, err := cs.CallTool(context.Background(), &mcpsdk.CallToolParams{
-		Name: "world.load", Arguments: map[string]any{"path": "saves/nope.grand"},
-	}); err != nil || !res.IsError {
-		t.Fatalf("load missing file: err=%v isError=%v", err, res != nil && res.IsError)
-	}
-	// Bad content.
 	files.files["saves/bad.grand"] = []byte("not json")
-	if res, err := cs.CallTool(context.Background(), &mcpsdk.CallToolParams{
-		Name: "world.load", Arguments: map[string]any{"path": "saves/bad.grand"},
-	}); err != nil || !res.IsError {
-		t.Fatalf("load bad content: err=%v isError=%v", err, res != nil && res.IsError)
+	for _, path := range []string{"saves/nope.grand", "saves/bad.grand"} {
+		res, err := cs.CallTool(context.Background(), &mcpsdk.CallToolParams{
+			Name: "world.load", Arguments: map[string]any{"path": path},
+		})
+		if err != nil || !res.IsError {
+			t.Fatalf("load %s: err=%v isError=%v, want a clean tool error", path, err, res != nil && res.IsError)
+		}
 	}
-	// The session (and world) survive bad loads.
-	call(t, cs, "world.get_state", nil)
+	call(t, cs, "world.get_state", nil) // session (and world) survive bad loads
 }

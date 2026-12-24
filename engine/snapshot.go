@@ -2,15 +2,11 @@ package engine
 
 // The snapshot seam (plan #32): canonical encode/decode of the full World
 // state — seed, day, locations, pops, defs, queues, and the history digest —
-// so the control plane (control/) can save/load a world without engine
-// exposing determinism-critical internals (history, partition buffers).
-//
-// Purity: encoding/json is not on the banned-import list (no I/O); the
-// encoding is canonical (struct field order is fixed by declaration; no
-// maps), so the same state always encodes to the same bytes. The seam carries
-// `history` so a post-load continuation is hash-identical to an
-// uninterrupted run.
-
+// so control/ can save/load a world without engine exposing
+// determinism-critical internals. Pure: encoding/json is not a banned import;
+// the encoding is canonical (fixed struct field order, no maps), so the same
+// state always encodes to the same bytes. `history` rides along so a
+// post-load continuation is hash-identical to an uninterrupted run.
 import (
 	"encoding/json"
 	"fmt"
@@ -49,7 +45,7 @@ func (w *World) Snapshot() ([]byte, error) {
 // history) becomes a world whose post-load continuation is hash-identical to
 // an uninterrupted run. Bad input is rejected with an error (fail closed):
 // malformed JSON, an empty definition set, queues not parallel to locations,
-// or region indexes outside [0, numPartitions) — the latter would panic the
+// or region indexes outside [0, numPartitions) — the last would panic the
 // partition rebuild, so it is checked here instead.
 func Restore(data []byte) (*World, error) {
 	var s snapshot

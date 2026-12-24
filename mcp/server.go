@@ -16,15 +16,14 @@ import (
 	"github.com/s1rlon/grand/control"
 )
 
-// FileIO gives the save/load tools their file access. Injected by the
-// caller (cmd/grand-mcp in production) so this adapter stays I/O-free.
+// FileIO gives the save/load tools their file access, injected by the caller
+// (cmd/grand-mcp in production) so this adapter stays I/O-free.
 type FileIO struct {
 	ReadFile  func(path string) ([]byte, error)
 	WriteFile func(path string, data []byte) error
 }
 
-// Input/output shapes (thin wire types; the facade's views are the payloads).
-type (
+type ( // thin wire types; the facade's views are the payloads
 	daysIn struct {
 		Days int `json:"days" jsonschema:"number of days to advance (>= 0)"`
 	}

@@ -1,21 +1,33 @@
 package engine
 
-import (
-	"testing"
-)
+// Snapshot-seam tests (plan #32 step 1): round-trip, canonical bytes, and
+// the determinism contract — a post-load continuation must be
+// hash-identical to an uninterrupted run.
 
-// Step 1 tests (plan #32): the snapshot seam — canonical encode/decode of
-// full World state (incl. history) — and its determinism contract: a
-// post-load continuation must be hash-identical to an uninterrupted run.
+import "testing"
 
 func TestSnapshotRoundTripPreservesState(t *testing.T) {
 	w := NewWorld(42, testDefinitions())
-	w.AdvanceDays(5)
 
+	// Canonical: the same state on another instance encodes to identical bytes.
+	fresh, err := w.Snapshot()
+	if err != nil {
+		t.Fatalf("Snapshot: %v", err)
+	}
+	other, err := NewWorld(42, testDefinitions()).Snapshot()
+	if err != nil {
+		t.Fatalf("Snapshot: %v", err)
+	}
+	if string(fresh) != string(other) {
+		t.Fatal("same world state encoded to different snapshot bytes")
+	}
+
+	w.AdvanceDays(5)
 	data, err := w.Snapshot()
 	if err != nil {
 		t.Fatalf("Snapshot: %v", err)
 	}
+
 	got, err := Restore(data)
 	if err != nil {
 		t.Fatalf("Restore: %v", err)
@@ -28,22 +40,6 @@ func TestSnapshotRoundTripPreservesState(t *testing.T) {
 	}
 	if got.Seed != w.Seed || got.Day != w.Day {
 		t.Fatalf("round-trip seed/day = %d/%d, want %d/%d", got.Seed, got.Day, w.Seed, w.Day)
-	}
-}
-
-// TestSnapshotIsCanonical: the same world state encodes to identical bytes
-// across instances (canonical encoding — fixed field order, no maps).
-func TestSnapshotIsCanonical(t *testing.T) {
-	a, err := NewWorld(42, testDefinitions()).Snapshot()
-	if err != nil {
-		t.Fatalf("Snapshot: %v", err)
-	}
-	b, err := NewWorld(42, testDefinitions()).Snapshot()
-	if err != nil {
-		t.Fatalf("Snapshot: %v", err)
-	}
-	if string(a) != string(b) {
-		t.Fatal("same world state encoded to different snapshot bytes")
 	}
 }
 
