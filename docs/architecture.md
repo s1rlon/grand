@@ -27,7 +27,11 @@ The engine is **Go**: deterministic, phase-parallel, discrete **daily ticks**, T
 - No map iteration on sim paths — sorted / stable-ID traversal only (Go randomizes map order).
 - Per-partition RNG derived from `(seed, day, phase, partition)` via a single pure function; results merged in partition-index order regardless of goroutine completion (WaitGroup per phase boundary).
 - Canonical fixed-order encoding (fixed-width big-endian integers) → SHA-256 state hash; same seed → same hash across processes/runs.
-- Pure library boundary: `engine/` imports no I/O packages (`os`/`net`/`io`/`log`; `fmt` for errors only); all I/O lives in `cmd/grand`.
+- Pure library boundary: `engine/` imports no I/O packages (`os`/`net`/`io`/`log`; `fmt` for errors only); all I/O lives in `cmd/grand`. Enforced by `engine/purity_test.go` (import-scanning guard).
+
+## Control plane (2026-12-24 — Issue #32)
+
+Today the only entry point is headless `cmd/grand`. The control plane adds a **shared control surface**: root package **`control/`** — a pure facade (queries, time advance, save/load; bytes only, no file I/O) over one world. **All UIs bind to this one surface** (consultant directive, 2026-12-14): `mcp/` (thin MCP adapter — tool schemas + stdio transport only, served in-process by `cmd/grand-mcp`, one world per process) today; `tui/` and `grand-server` later. No frontend grows private engine access: `control/` reaches World state through a minimal pure snapshot seam inside `engine/` (`Snapshot()`/`Restore()`, canonical encoding of full state incl. history — post-load continuation is hash-identical to an uninterrupted run); file I/O stays in `cmd/` binaries.
 
 ## Project layout (locked 2026-12-09 — Issue #2)
 
@@ -41,8 +45,11 @@ summarized in the Issue #2 comment.
 ├── go.mod / go.sum        Go module root (fixed — tooling assumes it)
 ├── engine/                deterministic sim library (pure Go, no I/O);
 │                          pillar subpackages per slice: pops/, trade/, construction/, events/…
+├── control/               shared control surface — pure facade every UI binds to
+├── mcp/                   thin MCP adapter over control/ (tool schemas + stdio)
 ├── cmd/                   all Go binaries
-│   └── grand/             game binary — headless now; TUI wiring later; cmd/grand-server later
+│   ├── grand/             game binary — headless now; TUI wiring later; cmd/grand-server later
+│   └── grand-mcp/         MCP control service binary (in-process stdio server)
 ├── data/                  ALL declarative game data (text, versioned, engine reads it)
 │   ├── map/               locations, terrain, resources
 │   ├── goods/             good definitions            (later)
